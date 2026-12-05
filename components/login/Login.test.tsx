@@ -4,6 +4,7 @@ import { getDefaultStore } from "jotai";
 import type React from "react";
 import { Alert } from "react-native";
 import { type ToastAction, toast } from "sonner-native";
+import { FROGFIN_SIGN_IN_EXTRAS } from "@/constants/Frogfin";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
 import {
@@ -187,6 +188,32 @@ describe("Frogfin server screen", () => {
     expect(mockPush).not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalled();
     alert.mockRestore();
+  });
+});
+
+// Frogfin hides the login form's extras; upstream's specs after this one turn
+// them back on, so that code stays covered.
+describe("Frogfin login form", () => {
+  beforeEach(() => {
+    FROGFIN_SIGN_IN_EXTRAS.loginScreen = false;
+    mockPush.mockClear();
+  });
+  afterAll(() => {
+    FROGFIN_SIGN_IN_EXTRAS.loginScreen = true;
+  });
+
+  test("is just username, password, log in and asking for an account", async () => {
+    await render(<Login />);
+    expect(screen.getByTestId("login-username")).toBeTruthy();
+    expect(screen.getByTestId("login-password")).toBeTruthy();
+    expect(screen.getByText("login.login_button")).toBeTruthy();
+    expect(screen.queryByText("save_account.save_for_later")).toBeNull();
+    expect(screen.queryByText("cellphone-lock")).toBeNull();
+    expect(screen.queryByText("login.login_with_browser")).toBeNull();
+    await fireEvent.press(
+      screen.getByText("frogfin_signup.create_account_link"),
+    );
+    expect(mockPush).toHaveBeenCalledWith("/signup");
   });
 });
 

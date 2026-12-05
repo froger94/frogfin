@@ -30,7 +30,7 @@ import { CustomHeaderSheet } from "@/components/settings/CustomHeaderSheet";
 import { Colors } from "@/constants/Colors";
 import {
   FROGFIN_DEFAULT_SERVER_URL,
-  FROGFIN_SERVER_SCREEN_EXTRAS,
+  FROGFIN_SIGN_IN_EXTRAS,
 } from "@/constants/Frogfin";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
 import useRouter from "@/hooks/useAppRouter";
@@ -502,43 +502,51 @@ export const Login: React.FC = () => {
                   clearButtonMode='while-editing'
                   maxLength={500}
                 />
-                <TouchableOpacity
-                  onPress={() => setSaveAccount(!saveAccount)}
-                  className='flex flex-row items-center py-2'
-                  activeOpacity={0.7}
-                >
-                  <Switch
-                    value={saveAccount}
-                    onValueChange={setSaveAccount}
-                    trackColor={{ false: "#3f3f46", true: Colors.primary }}
-                    thumbColor='white'
-                  />
-                  <Text className='ml-3 text-neutral-300'>
-                    {t("save_account.save_for_later")}
-                  </Text>
-                </TouchableOpacity>
+                {FROGFIN_SIGN_IN_EXTRAS.loginScreen && (
+                  <TouchableOpacity
+                    onPress={() => setSaveAccount(!saveAccount)}
+                    className='flex flex-row items-center py-2'
+                    activeOpacity={0.7}
+                  >
+                    <Switch
+                      value={saveAccount}
+                      onValueChange={setSaveAccount}
+                      trackColor={{ false: "#3f3f46", true: Colors.primary }}
+                      thumbColor='white'
+                    />
+                    <Text className='ml-3 text-neutral-300'>
+                      {t("save_account.save_for_later")}
+                    </Text>
+                  </TouchableOpacity>
+                )}
                 <View className='flex flex-row items-center justify-between'>
                   <Button
                     testID='login-submit'
                     onPress={handleLogin}
                     loading={loading}
                     disabled={!credentials.username.trim()}
-                    className='flex-1 mr-2'
+                    className={
+                      FROGFIN_SIGN_IN_EXTRAS.loginScreen
+                        ? "flex-1 mr-2"
+                        : "flex-1"
+                    }
                   >
                     {t("login.login_button")}
                   </Button>
-                  <TouchableOpacity
-                    onPress={() => handleQuickConnect("code")}
-                    className='p-2 bg-neutral-900 rounded-xl h-12 w-12 flex items-center justify-center'
-                  >
-                    <MaterialCommunityIcons
-                      name='cellphone-lock'
-                      size={24}
-                      color='white'
-                    />
-                  </TouchableOpacity>
+                  {FROGFIN_SIGN_IN_EXTRAS.loginScreen && (
+                    <TouchableOpacity
+                      onPress={() => handleQuickConnect("code")}
+                      className='p-2 bg-neutral-900 rounded-xl h-12 w-12 flex items-center justify-center'
+                    >
+                      <MaterialCommunityIcons
+                        name='cellphone-lock'
+                        size={24}
+                        color='white'
+                      />
+                    </TouchableOpacity>
+                  )}
                 </View>
-                {WebBrowser && (
+                {FROGFIN_SIGN_IN_EXTRAS.loginScreen && WebBrowser && (
                   <TouchableOpacity
                     onPress={() => handleQuickConnect("browser")}
                     className='flex flex-row items-center justify-center py-3 mr-14'
@@ -557,7 +565,7 @@ export const Login: React.FC = () => {
                 <TouchableOpacity
                   testID='login-signup'
                   onPress={() => router.push("/signup")}
-                  className='flex flex-row items-center justify-center py-3 mr-14'
+                  className='flex flex-row items-center justify-center py-3'
                   activeOpacity={0.7}
                 >
                   <Text className='text-purple-600'>
@@ -627,7 +635,7 @@ export const Login: React.FC = () => {
                 </Text>
               </TouchableOpacity>
 
-              {FROGFIN_SERVER_SCREEN_EXTRAS && (
+              {FROGFIN_SIGN_IN_EXTRAS.serverScreen && (
                 <>
                   {/* Servers behind an access gateway need their headers before
                   the very first request, so they are configured here. */}

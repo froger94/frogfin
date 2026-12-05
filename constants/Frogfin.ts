@@ -26,8 +26,15 @@ export const FROGFIN_MIN_PASSWORD_LENGTH = 8;
 export const FROGFIN_DEFAULT_SERVER_URL = "https://jellyfin.frogshelf.fyi";
 
 /**
- * Whether the server screen shows upstream's extras: custom headers, local
- * server discovery and the previous servers list. Off in Frogfin, whose users
- * all reach the one server; kept in the code so upstream merges stay small.
+ * Which of upstream's sign-in extras the screens show, all off in Frogfin,
+ * whose users all reach the one server with a username and password. The code
+ * stays so upstream merges stay small, and specs turn a switch on to keep
+ * covering it.
+ * - serverScreen: custom headers, local server discovery, previous servers
+ * - loginScreen: Save this account, the Quick Connect code button, and the
+ *   SSO / Passkey browser login
  */
-export const FROGFIN_SERVER_SCREEN_EXTRAS = false;
+export const FROGFIN_SIGN_IN_EXTRAS = {
+  serverScreen: false,
+  loginScreen: false,
+};
