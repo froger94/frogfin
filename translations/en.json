@@ -1645,5 +1645,10 @@
     "load_failed": "Couldn't load account requests: {{message}}",
     "approve": "Approve",
     "deny": "Deny"
+  },
+  "frogfin_pending": {
+    "title": "Pending requests",
+    "empty": "Nothing waiting for approval. Pull down to check again.",
+    "no_seerr": "Discover isn't connected yet. Open Search > Discover once, then come back."
   }
 }

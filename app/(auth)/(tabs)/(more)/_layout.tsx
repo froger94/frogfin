@@ -63,6 +63,16 @@ export default function MoreLayout() {
         }}
       />
       <Stack.Screen
+        name='pending-requests/index'
+        options={{
+          title: t("frogfin_pending.title"),
+          headerShown: !Platform.isTV,
+          headerBlurEffect: "none",
+          headerTransparent: Platform.OS === "ios",
+          headerShadowVisible: false,
+        }}
+      />
+      <Stack.Screen
         name='account-requests/index'
         options={{
           title: t("frogfin_requests.title"),

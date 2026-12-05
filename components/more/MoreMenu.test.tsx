@@ -45,11 +45,18 @@ jest.mock("@/constants/TVTypography", () => ({
   useScaledTVTypography: () => ({ title: 40 }),
 }));
 
+// Frogfin fork: whether the Seerr user manages requests, and how many wait.
+let mockPending: { canManage: boolean; data?: unknown } = { canManage: false };
+jest.mock("@/hooks/useSeerrDiscoverData", () => ({
+  useSeerrPendingRequests: () => mockPending,
+}));
+
 const STREAMYSTATS = { streamyStatsServerUrl: "https://stats.example.com" };
 
 beforeEach(() => {
   mockPush.mockReset();
   mockSettings = {};
+  mockPending = { canManage: false };
   getDefaultStore().set(userAtom, { Id: "user-1" } as never);
 });
 
@@ -111,6 +118,36 @@ describe("More menu, phone", () => {
     } as never);
     await render(<MoreMenu />);
     expect(screen.getByText("home.sessions.title")).toBeTruthy();
+  });
+
+  test("shows pending requests, with how many, to those who manage them", async () => {
+    const view = await render(<MoreMenu />);
+    expect(screen.queryByText("frogfin_pending.title")).toBeNull();
+    await view.unmount();
+
+    mockPending = { canManage: true, data: { pageInfo: { results: 3 } } };
+    await render(<MoreMenu />);
+    expect(screen.getByText("3")).toBeTruthy();
+    await fireEvent.press(screen.getByText("frogfin_pending.title"));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      "/(auth)/(tabs)/(more)/pending-requests",
+    );
+  });
+
+  test("shows account requests to an administrator only", async () => {
+    const view = await render(<MoreMenu />);
+    expect(screen.queryByText("frogfin_requests.title")).toBeNull();
+    await view.unmount();
+
+    getDefaultStore().set(userAtom, {
+      Id: "admin",
+      Policy: { IsAdministrator: true },
+    } as never);
+    await render(<MoreMenu />);
+    await fireEvent.press(screen.getByText("frogfin_requests.title"));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      "/(auth)/(tabs)/(more)/account-requests",
+    );
   });
 
   // Home's header already has a downloads button; a row here showed the same

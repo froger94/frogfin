@@ -6,6 +6,7 @@ import { ListGroup } from "@/components/list/ListGroup";
 import { ListItem } from "@/components/list/ListItem";
 import { CustomLinksGroup } from "@/components/more/CustomLinksGroup";
 import useRouter from "@/hooks/useAppRouter";
+import { useSeerrPendingRequests } from "@/hooks/useSeerrDiscoverData";
 import { userAtom } from "@/providers/JellyfinProvider";
 import { useSettings } from "@/utils/atoms/settings";
 
@@ -19,6 +20,9 @@ export const MoreMenu: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { settings } = useSettings();
   const user = useAtomValue(userAtom);
+  // Frogfin fork: friends' requests wait for approval; the count says how many
+  const pending = useSeerrPendingRequests();
+  const pendingCount = pending.data?.pageInfo?.results;
 
   const showWatchlists =
     Boolean(settings?.streamyStatsServerUrl) && !settings?.hideWatchlistsTab;
@@ -55,6 +59,17 @@ export const MoreMenu: React.FC = () => {
         {settings?.showCustomMenuLinks && <CustomLinksGroup />}
 
         <ListGroup>
+          {pending.canManage && (
+            <ListItem
+              icon='time'
+              title={t("frogfin_pending.title")}
+              value={pendingCount ? String(pendingCount) : undefined}
+              showArrow
+              onPress={() =>
+                router.push("/(auth)/(tabs)/(more)/pending-requests")
+              }
+            />
+          )}
           {user?.Policy?.IsAdministrator && (
             <ListItem
               icon='person-add'

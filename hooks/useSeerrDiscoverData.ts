@@ -1,6 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { SEERR_PENDING_REQUESTS_PAGE } from "@/constants/Seerr";
 import { Endpoints, useSeerr } from "@/hooks/useSeerr";
-import { canSeeRecentlyAdded } from "@/utils/seerr/permissions";
+import {
+  canSeeRecentlyAdded,
+  hasPermission,
+  Permission,
+} from "@/utils/seerr/permissions";
 import { genresOf } from "@/utils/seerr/sliders";
 import {
   type DiscoverSlider,
@@ -74,4 +79,32 @@ export const useSeerrGenreSliders = (slide: DiscoverSlider) => {
     select: genresOf,
     enabled: !!seerrApi,
   });
+};
+
+/**
+ * Frogfin fork: requests waiting for approval, newest first, for those who
+ * manage requests. Never kept on the device: what friends asked for changes
+ * with every approval.
+ */
+export const useSeerrPendingRequests = () => {
+  const { seerrApi, seerrUser } = useSeerr();
+  const canManage = hasPermission(
+    Permission.MANAGE_REQUESTS,
+    seerrUser?.permissions ?? 0,
+  );
+  const query = useQuery({
+    queryKey: ["seerr", "requests", "pending"],
+    queryFn: async () =>
+      seerrApi?.requests({
+        filter: "pending",
+        take: SEERR_PENDING_REQUESTS_PAGE,
+        sort: "added",
+        skip: 0,
+      }),
+    enabled: !!seerrApi && canManage,
+    refetchOnMount: true,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  return { canManage, ...query };
 };

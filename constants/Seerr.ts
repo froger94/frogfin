@@ -154,3 +154,6 @@ export const LEGACY_SEERR_PASSWORD_KEY_PREFIX = "jellyseerrpw_";
 
 /** The name Seerr's custom headers were filed under, in MMKV and SecureStore. */
 export const LEGACY_SEERR_HEADERS_NAME = "jellyseerr";
+
+/** Frogfin fork: how many pending requests the approval page lists at once. */
+export const SEERR_PENDING_REQUESTS_PAGE = 50;
