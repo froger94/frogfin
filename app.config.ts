@@ -64,7 +64,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       "expo-camera",
       {
         cameraPermission:
-          "Allow Streamyfin to access the camera to scan QR codes for TV login.",
+          "Allow Frogfin to access the camera to scan QR codes for TV login.",
       },
     ]);
   }

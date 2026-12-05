@@ -18,11 +18,10 @@ import {
 } from "@/utils/storedSettings";
 import { getVersionInfo } from "@/utils/version";
 
-// Public Sentry DSN for org "streamyfin", project "react-native". A DSN only
-// allows submitting events, so shipping it in the client bundle is fine.
-// EXPO_PUBLIC_SENTRY_DSN overrides it (e.g. to point a fork at its own org).
-const PROJECT_SENTRY_DSN =
-  "https://5c548edf47663532bb529ba72b2ddbb1@o4509610343596032.ingest.de.sentry.io/4509610370728016";
+// Frogfin fork: no Sentry project of its own, so nothing is reported unless
+// EXPO_PUBLIC_SENTRY_DSN names one. Upstream's DSN is left out so that no build
+// of the fork can file events in Streamyfin's project.
+const PROJECT_SENTRY_DSN = "";
 const SENTRY_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN ?? PROJECT_SENTRY_DSN;
 
 // Dev builds stay out of Sentry entirely. Their frames carry local absolute

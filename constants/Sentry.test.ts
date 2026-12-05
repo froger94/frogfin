@@ -13,18 +13,11 @@ const { expo } = JSON.parse(
 // this test keeps it in step with the identifiers the project really ships.
 // A fork that renames the app should leave the constant alone and point
 // EXPO_PUBLIC_SENTRY_DSN at its own project.
+// Frogfin fork: the list keeps upstream's identifier on purpose, so the fork's
+// own identifier is never taken for an official build.
 describe("OFFICIAL_APPLICATION_IDS", () => {
-  test("holds the iOS and tvOS bundle identifier of app.json", () => {
-    expect(OFFICIAL_APPLICATION_IDS).toContain(expo.ios.bundleIdentifier);
-  });
-
-  test("holds the Android application id of app.json", () => {
-    expect(OFFICIAL_APPLICATION_IDS).toContain(expo.android.package);
-  });
-
-  test("holds nothing else", () => {
-    expect([...OFFICIAL_APPLICATION_IDS].sort()).toEqual(
-      [...new Set([expo.ios.bundleIdentifier, expo.android.package])].sort(),
-    );
+  test("does not hold the fork's identifiers", () => {
+    expect(OFFICIAL_APPLICATION_IDS).not.toContain(expo.ios.bundleIdentifier);
+    expect(OFFICIAL_APPLICATION_IDS).not.toContain(expo.android.package);
   });
 });
