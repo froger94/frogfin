@@ -2,6 +2,7 @@
 // from app.json ("./plugins/*.ts") can be loaded by Node during config evaluation.
 import "tsx/cjs";
 import { execFileSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 // Build metadata, injected into `extra.build` and read at runtime via
@@ -47,6 +48,12 @@ const buildMeta = {
 };
 
 export default ({ config }: ConfigContext): ExpoConfig => {
+  // Frogfin: the Firebase project's Android config, kept out of the repo. A
+  // build without it works, only without push notifications.
+  if (existsSync("./google-services.json") && config.android) {
+    config.android.googleServicesFile = "./google-services.json";
+  }
+
   if (process.env.EXPO_TV !== "1") {
     config.plugins?.push("expo-background-task");
 

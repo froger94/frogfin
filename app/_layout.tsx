@@ -89,6 +89,7 @@ if (Platform.isTV) {
 
 import { useAppLanguage } from "@/hooks/useAppLanguage";
 import useRouter from "@/hooks/useAppRouter";
+import { useFrogfinPush } from "@/hooks/useFrogfinPush";
 import { useNativePlayerLogBridge } from "@/hooks/useNativePlayerLogBridge";
 import { useNotificationActions } from "@/hooks/useNotificationActions";
 import { useNotificationRegistration } from "@/hooks/useNotificationRegistration";
@@ -322,6 +323,7 @@ function Layout() {
 
   useNotificationObserver();
   useNotificationActions(queryClient);
+  useFrogfinPush();
   useNotificationSettingsLink();
   useNativePlayerLogBridge();
 

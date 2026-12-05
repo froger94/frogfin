@@ -1651,5 +1651,14 @@
     "title": "Pending requests",
     "empty": "Nothing waiting for approval. Pull down to check again.",
     "no_seerr": "Discover isn't connected yet. Open Search > Discover once, then come back."
+  },
+  "frogfin_push": {
+    "approve": "Approve",
+    "deny": "Deny",
+    "approved_signup": "Account request approved",
+    "denied_signup": "Account request denied",
+    "approved_request": "Request approved",
+    "denied_request": "Request declined",
+    "failed": "Couldn't do that, open Frogfin and try again"
   }
 }

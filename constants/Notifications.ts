@@ -98,6 +98,9 @@ export const ITEM_ID =
 export const NOTIFICATION_ACTIONS = {
   pause: "pause",
   muteShow: "muteShow",
+  // Frogfin: the broker's account and media request notifications
+  frogfinApprove: "frogfinApprove",
+  frogfinDeny: "frogfinDeny",
 } as const;
 
 /**
@@ -107,6 +110,14 @@ export const NOTIFICATION_ACTIONS = {
 export const NOTIFICATION_CATEGORIES = {
   episode: [NOTIFICATION_ACTIONS.pause, NOTIFICATION_ACTIONS.muteShow],
   general: [NOTIFICATION_ACTIONS.pause],
+  frogfinSignup: [
+    NOTIFICATION_ACTIONS.frogfinApprove,
+    NOTIFICATION_ACTIONS.frogfinDeny,
+  ],
+  frogfinRequest: [
+    NOTIFICATION_ACTIONS.frogfinApprove,
+    NOTIFICATION_ACTIONS.frogfinDeny,
+  ],
 } as const;
 
 /** The Android screen with an app's notification settings and its channels. */

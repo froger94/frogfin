@@ -7,5 +7,7 @@
   "seerr_api_key": "<Seerr settings > General > API key>",
   "public_url": "https://jellyfin.frogshelf.fyi/frogfin",
   "ntfy_url": "https://ntfy.sh/<new random topic>",
-  "signup_enabled": true
+  "signup_enabled": true,
+  "fcm_service_account": "/config/firebase-service-account.json",
+  "seerr_webhook_secret": "<long random string, also set as the Authorization header of Seerr's webhook agent>"
 }

@@ -38,3 +38,16 @@ export const FROGFIN_SIGN_IN_EXTRAS = {
   serverScreen: false,
   loginScreen: false,
 };
+
+/** The push token this device last registered with the broker, to take it back when an admin leaves it. */
+export const FROGFIN_PUSH_TOKEN_KEY = "frogfinPushToken";
+
+/**
+ * Whether upstream's Expo push registration runs. It mints an Expo token under
+ * Streamyfin's EAS project for the Streamyfin Jellyfin plugin, neither of
+ * which Frogfin uses: the broker pushes through Frogfin's own Firebase.
+ */
+export const FROGFIN_UPSTREAM_PUSH = { enabled: false };
+
+/** What a Frogfin notification is about, as the broker puts it in its data. */
+export const FROGFIN_PUSH_KINDS = ["signup", "request"] as const;

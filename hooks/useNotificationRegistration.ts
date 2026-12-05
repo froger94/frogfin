@@ -11,6 +11,7 @@ import type {
 import { useAtomValue } from "jotai";
 import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
+import { FROGFIN_UPSTREAM_PUSH } from "@/constants/Frogfin";
 import {
   EXPO_PROJECT_ID,
   NOTIFICATION_PERMISSIONS,
@@ -221,7 +222,11 @@ export const useNotificationRegistration = (): ExpoPushToken | undefined => {
       }
 
       // only create push token for real devices (pointless for emulators)
-      if (Device.isDevice && tokenFetch.current === "idle") {
+      if (
+        FROGFIN_UPSTREAM_PUSH.enabled &&
+        Device.isDevice &&
+        tokenFetch.current === "idle"
+      ) {
         tokenFetch.current = "pending";
         Notifications.getExpoPushTokenAsync({
           projectId: EXPO_PROJECT_ID,

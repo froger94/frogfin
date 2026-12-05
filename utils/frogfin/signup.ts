@@ -27,7 +27,7 @@ export class SignupError extends Error {
   }
 }
 
-const call = async <T>(
+export const brokerCall = async <T>(
   url: string,
   init?: { method?: string; body?: unknown; token?: string },
 ): Promise<T> => {
@@ -60,7 +60,7 @@ export const requestAccount = async (
   brokerUrl: string,
   details: { username: string; displayName: string; note: string },
 ): Promise<PendingSignup> => {
-  const data = await call<{ id: number; token: string }>(
+  const data = await brokerCall<{ id: number; token: string }>(
     `${brokerUrl}/api/signup`,
     { method: "POST", body: details },
   );
@@ -75,7 +75,7 @@ export const requestAccount = async (
 export const fetchSignupStatus = async (
   signup: PendingSignup,
 ): Promise<SignupStatus> => {
-  const data = await call<{ status: SignupStatus }>(
+  const data = await brokerCall<{ status: SignupStatus }>(
     `${signup.brokerUrl}/api/signup/${signup.id}?token=${encodeURIComponent(signup.token)}`,
   );
   return data.status;
@@ -85,7 +85,7 @@ export const completeSignup = async (
   signup: PendingSignup,
   password: string,
 ): Promise<void> => {
-  await call(`${signup.brokerUrl}/api/signup/${signup.id}/complete`, {
+  await brokerCall(`${signup.brokerUrl}/api/signup/${signup.id}/complete`, {
     method: "POST",
     body: { token: signup.token, password },
   });
@@ -113,7 +113,7 @@ export const listWaitingSignups = async (
   brokerUrl: string,
   jellyfinToken: string,
 ): Promise<WaitingSignup[]> => {
-  const data = await call<{ signups: WaitingSignup[] }>(
+  const data = await brokerCall<{ signups: WaitingSignup[] }>(
     `${brokerUrl}/api/signups`,
     { token: jellyfinToken },
   );
@@ -126,7 +126,7 @@ export const decideSignup = async (
   id: number,
   decision: "approve" | "deny",
 ): Promise<void> => {
-  await call(`${brokerUrl}/api/signups/${id}/${decision}`, {
+  await brokerCall(`${brokerUrl}/api/signups/${id}/${decision}`, {
     method: "POST",
     token: jellyfinToken,
   });

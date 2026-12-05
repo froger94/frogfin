@@ -3,12 +3,21 @@ import * as Notifications from "expo-notifications";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import type { ReactNode } from "react";
 import { Platform } from "react-native";
+import { FROGFIN_UPSTREAM_PUSH } from "@/constants/Frogfin";
 import {
   registerBackgroundFetchAsyncSessions,
   unregisterBackgroundFetchAsyncSessions,
 } from "@/utils/background-tasks";
 import { offerSettingsLinkOnce } from "@/utils/notificationPermissions";
 import { useNotificationRegistration } from "./useNotificationRegistration";
+
+// Frogfin turns upstream's Expo push registration off; these specs cover it on.
+beforeAll(() => {
+  FROGFIN_UPSTREAM_PUSH.enabled = true;
+});
+afterAll(() => {
+  FROGFIN_UPSTREAM_PUSH.enabled = false;
+});
 
 jest.mock("@/providers/JellyfinProvider", () =>
   jest.requireActual("@/test-utils/realSessionAtoms"),

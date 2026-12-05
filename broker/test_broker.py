@@ -2,10 +2,13 @@
 
 import json
 import os
+import subprocess
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -26,6 +29,8 @@ class Fake:
         self.jf_users = [{'Name': 'friend', 'Id': 'aaaa1111'}]
         self.created = []
         self.policies = {}
+        self.pushes = []
+        self.gone_tokens = set()
 
 
 def make_upstream(fake):
@@ -49,6 +54,17 @@ def make_upstream(fake):
 
         def handle_any(self):
             path = self.path
+            if path == '/oauth/token':
+                n = int(self.headers.get('Content-Length') or 0)
+                form = urllib.parse.parse_qs(self.rfile.read(n).decode())
+                fake.jwt = form['assertion'][0]
+                return self.reply(200, {'access_token': 'google-access', 'expires_in': 3600})
+            if path.startswith('/fcm/v1/projects/frogfin-test/messages:send'):
+                msg = self.body()['message']
+                if msg['token'] in fake.gone_tokens:
+                    return self.reply(404, {'error': {'status': 'NOT_FOUND'}})
+                fake.pushes.append({'auth': self.headers.get('Authorization'), **msg})
+                return self.reply(200, {'name': 'projects/frogfin-test/messages/1'})
             if path.startswith('/jf'):
                 path = path[3:]
                 auth = self.headers.get('Authorization', '')
@@ -105,7 +121,7 @@ class BrokerTest(unittest.TestCase):
     def setUp(self):
         self.fake = Fake()
         self.upstream = start(make_upstream(self.fake))
-        up = f'http://127.0.0.1:{self.upstream.server_port}'
+        up = self.up = f'http://127.0.0.1:{self.upstream.server_port}'
         self.tmp = tempfile.TemporaryDirectory()
         broker.CONFIG.clear()
         broker.CONFIG.update(broker.DEFAULTS)
@@ -192,6 +208,87 @@ class BrokerTest(unittest.TestCase):
         status, _, _ = self.call('GET', '/seerr/imageproxy/tmdb/t/p/w300/abc.jpg')
         self.assertEqual(status, 200)
         self.assertIsNone(self.fake.seerr_calls[-1]['key'])
+
+    # -- push notifications --
+
+    def enable_push(self):
+        key = os.path.join(self.tmp.name, 'key.pem')
+        subprocess.run(['openssl', 'genpkey', '-algorithm', 'RSA', '-pkeyopt', 'rsa_keygen_bits:2048', '-out', key],
+                       check=True, capture_output=True)
+        account = os.path.join(self.tmp.name, 'sa.json')
+        with open(account, 'w') as f:
+            json.dump({'project_id': 'frogfin-test', 'client_email': 'push@frogfin-test.iam',
+                       'private_key': open(key).read(), 'token_uri': self.up + '/oauth/token'}, f)
+        broker.CONFIG.update({'fcm_service_account': account, 'fcm_api_url': self.up + '/fcm',
+                              'seerr_webhook_secret': 'hook-secret'})
+        broker._fcm.update(token=None, expires=0, account=None)
+        return key
+
+    def wait_for(self, check):
+        for _ in range(100):
+            if check():
+                return
+            time.sleep(0.02)
+        self.fail('timed out')
+
+    def test_signature_verifies_with_openssl(self):
+        key = self.enable_push()
+        n, d = broker.rsa_private_key(open(key).read())
+        sig = os.path.join(self.tmp.name, 'sig')
+        msg = os.path.join(self.tmp.name, 'msg')
+        open(msg, 'wb').write(b'header.claims')
+        open(sig, 'wb').write(broker.rs256_sign(b'header.claims', n, d))
+        pub = os.path.join(self.tmp.name, 'pub.pem')
+        subprocess.run(['openssl', 'pkey', '-in', key, '-pubout', '-out', pub], check=True, capture_output=True)
+        ok = subprocess.run(['openssl', 'dgst', '-sha256', '-verify', pub, '-signature', sig, msg],
+                            capture_output=True)
+        self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
+
+    def test_only_admins_register_devices(self):
+        self.assertEqual(self.call('POST', '/api/push/devices', {'token': 'x' * 40}, token=GOOD)[0], 403)
+        self.assertEqual(self.call('POST', '/api/push/devices', {'token': 'x' * 40})[0], 401)
+        self.assertEqual(self.call('POST', '/api/push/devices', {'token': 'bad token'}, token=ADMIN)[0], 400)
+        self.assertEqual(self.call('POST', '/api/push/devices', {'token': 'x' * 40}, token=ADMIN)[0], 200)
+        self.call('POST', '/api/push/devices/remove', {'token': 'x' * 40}, token=GOOD)
+        self.assertEqual(broker.db().execute('SELECT COUNT(*) FROM push_devices').fetchone()[0], 0)
+
+    def test_signup_pushes_to_admin_devices_with_buttons(self):
+        self.enable_push()
+        self.call('POST', '/api/push/devices', {'token': 'admin-phone-token-0001'}, token=ADMIN)
+        _, _, s = self.call('POST', '/api/signup', {'username': 'newpal', 'note': 'hi'})
+        self.wait_for(lambda: self.fake.pushes)
+        push = self.fake.pushes[0]
+        self.assertEqual(push['auth'], 'Bearer google-access')
+        self.assertEqual(push['token'], 'admin-phone-token-0001')
+        self.assertEqual((push['data']['categoryId'], push['data']['channelId']), ('frogfinSignup', 'account'))
+        self.assertEqual(json.loads(push['data']['body'])['id'], s['id'])
+        self.assertIn('newpal', push['data']['title'])
+        claims = json.loads(broker.base64.urlsafe_b64decode(self.fake.jwt.split('.')[1] + '=='))
+        self.assertEqual(claims['scope'], broker.FCM_SCOPE)
+
+    def test_seerr_webhook_needs_its_secret_and_pushes_pending_requests(self):
+        self.enable_push()
+        self.call('POST', '/api/push/devices', {'token': 'admin-phone-token-0001'}, token=ADMIN)
+        event = {'notification_type': 'MEDIA_PENDING', 'subject': 'Home Alone (1990)', 'request_id': '73',
+                 'requestedBy': 'frogfintest5'}
+        self.assertEqual(self.call('POST', '/api/hooks/seerr', event)[0], 401)
+        self.assertEqual(self.call('POST', '/api/hooks/seerr', event, headers={'Authorization': 'nope'})[0], 401)
+        self.assertEqual(self.call('POST', '/api/hooks/seerr', {**event, 'notification_type': 'MEDIA_APPROVED'},
+                                   headers={'Authorization': 'hook-secret'})[2], {'ignored': True})
+        self.assertEqual(self.call('POST', '/api/hooks/seerr', event, headers={'Authorization': 'hook-secret'})[0], 200)
+        self.wait_for(lambda: self.fake.pushes)
+        data = self.fake.pushes[0]['data']
+        self.assertEqual((data['categoryId'], data['channelId']), ('frogfinRequest', 'requests'))
+        self.assertEqual(json.loads(data['body']), {'kind': 'request', 'id': 73,
+                                                    'url': '/(auth)/(tabs)/(more)/pending-requests'})
+        self.assertIn('frogfintest5', data['message'])
+
+    def test_devices_firebase_forgot_are_removed(self):
+        self.enable_push()
+        self.call('POST', '/api/push/devices', {'token': 'old-phone-token-000001'}, token=ADMIN)
+        self.fake.gone_tokens.add('old-phone-token-000001')
+        self.call('POST', '/api/signup', {'username': 'newpal'})
+        self.wait_for(lambda: not broker.db().execute('SELECT 1 FROM push_devices').fetchone())
 
     # -- signup --
 

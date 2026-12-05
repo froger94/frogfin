@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import { toast } from "sonner-native";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
+import { carryOutFrogfinAction } from "@/utils/frogfin/push";
 import { handleNotificationAction } from "@/utils/notificationActions";
 import {
   type MyNotifications,
@@ -44,6 +45,19 @@ export const useNotificationActions = (queryClient: QueryClient): void => {
     const carryOut = async (response: Response) => {
       // Forgotten at once, so a later start or a new run of this effect does not do it again.
       notifications.clearLastNotificationResponse();
+      // Frogfin: Approve / Deny on the broker's request notifications.
+      try {
+        const frogfin = await carryOutFrogfinAction(response, api);
+        if (frogfin) {
+          toast.success(t(`frogfin_push.${frogfin.decision}_${frogfin.kind}`));
+          void queryClient.invalidateQueries({ queryKey: ["seerr"] });
+          void queryClient.invalidateQueries({ queryKey: ["frogfin"] });
+          return;
+        }
+      } catch {
+        toast.error(t("frogfin_push.failed"));
+        return;
+      }
       try {
         const outcome = await handleNotificationAction(response, api);
         if (!outcome) return;

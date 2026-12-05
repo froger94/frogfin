@@ -10,11 +10,14 @@ server:
 - People without an account can ask for one. Once an admin approves (from the ntfy notification or as a Jellyfin
   admin through the API), they choose a password and the broker creates the Jellyfin account with it and imports
   it into Seerr. Passwords are never stored.
+- Admins get push notifications in the Frogfin app itself, through Firebase Cloud Messaging: account requests, and
+  Seerr requests waiting for approval (Seerr calls the broker's webhook). Each carries Approve / Deny buttons.
 
 Standard library only, so it runs on a stock python image. Configuration comes from a JSON file
 (BROKER_CONFIG, default /config/config.json); see config.example.json.
 """
 
+import base64
 import hashlib
 import json
 import logging
@@ -47,6 +50,11 @@ DEFAULTS = {
     'public_url': '',
     'ntfy_url': '',
     'ntfy_token': '',
+    # Firebase service account JSON (Project settings > Service accounts), for push notifications to admins
+    'fcm_service_account': '',
+    # The Authorization header Seerr's webhook agent sends to /api/hooks/seerr
+    'seerr_webhook_secret': '',
+    'fcm_api_url': 'https://fcm.googleapis.com',
     'signup_enabled': True,
     'signup_per_ip_per_day': 3,
     'signup_max_pending': 25,
@@ -283,6 +291,139 @@ def notify(title, message, tags='tv', actions=None):
     threading.Thread(target=send, daemon=True).start()
 
 
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Push notifications (Firebase Cloud Messaging, HTTP v1)
+# ---------------------------------------------------------------------------------------------------------------------
+# Google's OAuth wants a JWT signed with the service account's RSA key. The standard library has no RSA, so the
+# signature (RS256: PKCS#1 v1.5 over SHA-256) is computed here; it needs only the private key's n and d.
+
+FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging'
+SHA256_DIGEST_INFO = bytes.fromhex('3031300d060960864801650304020105000420')
+
+
+def _der_read(data, pos):
+    """One DER element at pos: (tag, value, next position)."""
+    tag = data[pos]
+    length = data[pos + 1]
+    pos += 2
+    if length & 0x80:
+        count = length & 0x7f
+        length = int.from_bytes(data[pos:pos + count], 'big')
+        pos += count
+    return tag, data[pos:pos + length], pos + length
+
+
+def _der_sequence(data):
+    items, pos = [], 0
+    while pos < len(data):
+        tag, value, pos = _der_read(data, pos)
+        items.append((tag, value))
+    return items
+
+
+def rsa_private_key(pem):
+    """(n, d) of a PEM private key, PKCS#8 (as Google issues them) or PKCS#1."""
+    lines = [line for line in pem.strip().splitlines() if not line.startswith('-----')]
+    der = base64.b64decode(''.join(lines))
+    _, outer, _ = _der_read(der, 0)
+    items = _der_sequence(outer)
+    if len(items) >= 3 and items[1][0] == 0x30 and items[2][0] == 0x04:
+        _, inner, _ = _der_read(items[2][1], 0)   # PKCS#8 wraps the PKCS#1 key in an OCTET STRING
+        items = _der_sequence(inner)
+    ints = [int.from_bytes(value, 'big') for tag, value in items if tag == 0x02]
+    return ints[1], ints[3]
+
+
+def rs256_sign(message, n, d):
+    k = (n.bit_length() + 7) // 8
+    digest = SHA256_DIGEST_INFO + hashlib.sha256(message).digest()
+    encoded = b'\x00\x01' + b'\xff' * (k - len(digest) - 3) + b'\x00' + digest
+    return pow(int.from_bytes(encoded, 'big'), d, n).to_bytes(k, 'big')
+
+
+def _b64url(data):
+    return base64.urlsafe_b64encode(data).rstrip(b'=').decode()
+
+
+_fcm = {'token': None, 'expires': 0, 'account': None}
+_fcm_lock = threading.Lock()
+
+
+def fcm_account():
+    path = CONFIG.get('fcm_service_account')
+    if not path or not os.path.exists(path):
+        return None
+    if _fcm['account'] is None:
+        with open(path) as f:
+            _fcm['account'] = json.load(f)
+    return _fcm['account']
+
+
+def fcm_access_token(account):
+    with _fcm_lock:
+        if _fcm['token'] and time.time() < _fcm['expires'] - 60:
+            return _fcm['token']
+        now = int(time.time())
+        token_uri = account.get('token_uri') or 'https://oauth2.googleapis.com/token'
+        header = _b64url(json.dumps({'alg': 'RS256', 'typ': 'JWT'}).encode())
+        claims = _b64url(json.dumps({'iss': account['client_email'], 'scope': FCM_SCOPE, 'aud': token_uri,
+                                     'iat': now, 'exp': now + 3600}).encode())
+        n, d = rsa_private_key(account['private_key'])
+        jwt = f'{header}.{claims}.' + _b64url(rs256_sign(f'{header}.{claims}'.encode(), n, d))
+        form = urllib.parse.urlencode({'grant_type': 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                                       'assertion': jwt})
+        status, _, raw = http_call('POST', token_uri, {'Content-Type': 'application/x-www-form-urlencoded'}, form)
+        if status != 200:
+            raise UpstreamError(f'Google OAuth returned HTTP {status}')
+        answer = json.loads(raw)
+        _fcm.update(token=answer['access_token'], expires=time.time() + int(answer.get('expires_in', 3600)))
+        return _fcm['token']
+
+
+def fcm_message(token, title, body, data, channel, category):
+    """A data-only message in the shape expo-notifications presents itself, buttons (its category) included."""
+    return {'message': {'token': token, 'android': {'priority': 'high'}, 'data': {
+        'title': title, 'message': body, 'body': json.dumps(data), 'channelId': channel, 'categoryId': category,
+        'color': '#16A34A', 'tag': f"{data.get('kind', 'frogfin')}-{data.get('id', '')}"}}}
+
+
+def push_admins(title, body, data, channel, category):
+    """Sends to every admin device, in the background. Devices Firebase no longer knows are forgotten."""
+    account = fcm_account()
+    if not account:
+        return
+    tokens = [r['token'] for r in db().execute('SELECT token FROM push_devices').fetchall()]
+    if not tokens:
+        return
+
+    def send():
+        try:
+            access = fcm_access_token(account)
+        except (UpstreamError, KeyError, ValueError) as e:
+            log.warning('Firebase sign-in failed: %s', e)
+            return
+        url = f"{CONFIG['fcm_api_url']}/v1/projects/{account['project_id']}/messages:send"
+        gone = []
+        for token in tokens:
+            try:
+                status, _, raw = http_call('POST', url, {'Authorization': f'Bearer {access}'},
+                                           fcm_message(token, title, body, data, channel, category), timeout=10)
+            except UpstreamError as e:
+                log.warning('Push failed: %s', e)
+                continue
+            if status in (404, 410) or (status == 400 and b'registration token' in raw):
+                gone.append(token)
+            elif status >= 400:
+                log.warning('Firebase returned HTTP %s', status)
+        if gone:
+            conn = sqlite3.connect(CONFIG['db_path'], timeout=10)
+            conn.executemany('DELETE FROM push_devices WHERE token=?', [(t,) for t in gone])
+            conn.commit()
+            conn.close()
+
+    threading.Thread(target=send, daemon=True).start()
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Database
 # ---------------------------------------------------------------------------------------------------------------------
@@ -300,6 +441,11 @@ CREATE TABLE IF NOT EXISTS signups (
   created_at REAL NOT NULL,
   decided_at REAL,
   decided_by TEXT
+);
+CREATE TABLE IF NOT EXISTS push_devices (
+  token TEXT PRIMARY KEY,            -- the device's FCM registration token
+  user_id TEXT NOT NULL,             -- the Jellyfin admin it was registered by
+  updated_at REAL NOT NULL
 );
 """
 
@@ -413,6 +559,9 @@ def signup(ctx):
                    f'http, Deny, {base}/deny?key={admin_secret}, method=POST, clear=true')
     notify(f'Frogfin account request: {username}',
            (display_name + (f' - {note}' if note else '')) or 'No note', 'bust_in_silhouette', actions)
+    push_admins(f'Account request: {username}', (display_name + (f' - {note}' if note else '')) or 'No note',
+                {'kind': 'signup', 'id': signup_id, 'url': '/(auth)/(tabs)/(more)/account-requests'},
+                'account', 'frogfinSignup')
     return {'id': signup_id, 'token': token, 'status': 'pending'}
 
 
@@ -488,6 +637,53 @@ def list_signups(ctx):
     rows = db().execute("SELECT * FROM signups WHERE status='pending' ORDER BY created_at").fetchall()
     return {'signups': [{'id': r['id'], 'username': r['username'], 'displayName': r['display_name'],
                          'note': r['note'], 'createdAt': int(r['created_at'] * 1000)} for r in rows]}
+
+
+PUSH_TOKEN_RE = re.compile(r'^[A-Za-z0-9_:.-]{20,4096}$')
+
+
+@route('POST', '/api/push/devices')
+def register_push_device(ctx):
+    """An admin's device asks to be told about account and media requests."""
+    user = ctx.require_admin()
+    token = str(ctx.json().get('token') or '')
+    if not PUSH_TOKEN_RE.match(token):
+        raise ApiError(400, 'Invalid push token')
+    db().execute('INSERT OR REPLACE INTO push_devices (token, user_id, updated_at) VALUES (?,?,?)',
+                 (token, user['id'], time.time()))
+    db().commit()
+    return {'registered': True, 'push': bool(fcm_account())}
+
+
+@route('POST', '/api/push/devices/remove')
+def remove_push_device(ctx):
+    """Any signed-in user: a device that now belongs to someone who is not an admin stops receiving them."""
+    ctx.require_user()
+    token = str(ctx.json().get('token') or '')
+    db().execute('DELETE FROM push_devices WHERE token=?', (token,))
+    db().commit()
+    return {'registered': False}
+
+
+@route('POST', '/api/hooks/seerr')
+def seerr_webhook(ctx):
+    """Seerr's webhook agent: a request waiting for approval becomes a push to the admins."""
+    secret = CONFIG.get('seerr_webhook_secret') or ''
+    given = ctx.headers.get('Authorization', '')
+    if not secret or not secrets.compare_digest(given.encode(), secret.encode()):
+        raise ApiError(401, 'Unauthorized')
+    event = ctx.json()
+    if event.get('notification_type') != 'MEDIA_PENDING':
+        return {'ignored': True}
+    request_id = str(event.get('request_id') or '')
+    if not request_id.isdigit():
+        raise ApiError(400, 'No request id')
+    who = str(event.get('requestedBy') or 'Someone')[:60]
+    subject = str(event.get('subject') or 'A new request')[:120]
+    push_admins(f'Request: {subject}', f'{who} is asking for it.',
+                {'kind': 'request', 'id': int(request_id), 'url': '/(auth)/(tabs)/(more)/pending-requests'},
+                'requests', 'frogfinRequest')
+    return {'pushed': True}
 
 
 # ---------------------------------------------------------------------------------------------------------------------

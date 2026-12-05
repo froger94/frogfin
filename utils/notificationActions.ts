@@ -15,6 +15,8 @@ const TITLES: Record<string, string> = {
   [NOTIFICATION_ACTIONS.pause]: "home.settings.notifications.actions.pause",
   [NOTIFICATION_ACTIONS.muteShow]:
     "home.settings.notifications.actions.mute_show",
+  [NOTIFICATION_ACTIONS.frogfinApprove]: "frogfin_push.approve",
+  [NOTIFICATION_ACTIONS.frogfinDeny]: "frogfin_push.deny",
 };
 
 type CategoryApi = {
