@@ -107,3 +107,4 @@ e2e/syncplay/artifacts/
 
 # Frogfin: the Firebase project's Android config (see app.config.ts)
 /google-services.json
+/broker/__pycache__/
