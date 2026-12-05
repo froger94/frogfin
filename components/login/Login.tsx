@@ -581,13 +581,9 @@ export const Login: React.FC = () => {
           <View className='flex flex-col flex-1 items-center justify-center w-full'>
             <View className='flex flex-col gap-y-2 px-4 w-full -mt-36'>
               <Image
-                style={{
-                  width: 100,
-                  height: 100,
-                  marginLeft: -23,
-                  marginBottom: -20,
-                }}
-                source={require("@/assets/images/icon-ios-plain.png")}
+                // The TV frog fills its image, unlike upstream's padded icon
+                style={{ width: 88, height: 88, marginBottom: 4 }}
+                source={require("@/assets/images/frogfin-logo.png")}
               />
               <Text className='text-3xl font-bold'>Frogfin</Text>
               <Text className='text-neutral-500'>

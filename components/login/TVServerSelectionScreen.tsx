@@ -71,7 +71,7 @@ export const TVServerSelectionScreen: React.FC<
         {/* Logo */}
         <View style={{ alignItems: "center", marginBottom: scaleSize(16) }}>
           <Image
-            source={require("@/assets/images/icon-ios-plain.png")}
+            source={require("@/assets/images/frogfin-logo.png")}
             style={{ width: scaleSize(150), height: scaleSize(150) }}
             contentFit='contain'
           />
