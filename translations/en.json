@@ -1611,5 +1611,32 @@
     "play_now": "Play now",
     "refresh_group": "Refresh group",
     "close": "Close"
+  },
+  "frogfin_signup": {
+    "create_account_link": "No account? Ask for one",
+    "title": "Ask for an account",
+    "intro": "Pick a username. Once your request is approved, you'll choose a password here and be signed in.",
+    "username_placeholder": "Username",
+    "display_name_placeholder": "Your name (optional)",
+    "note_placeholder": "Note for the admin (optional)",
+    "send_button": "Send request",
+    "pending_title": "Waiting for approval",
+    "pending_text": "Your request for {{username}} has been sent. Keep this screen open or come back later: it checks on its own.",
+    "check_now": "Check now",
+    "approved_title": "You're approved!",
+    "approved_text": "Choose a password for {{username}}.",
+    "password_placeholder": "Password",
+    "confirm_placeholder": "Password again",
+    "password_too_short": "Passwords need at least {{count}} characters.",
+    "passwords_differ": "The passwords don't match.",
+    "finish_button": "Create account and sign in",
+    "denied_title": "Request not approved",
+    "denied_text": "Your request for {{username}} was turned down.",
+    "expired_title": "Request expired",
+    "expired_text": "Your request for {{username}} was not answered in time.",
+    "start_over": "Start over",
+    "cancel_request": "Forget this request",
+    "error_title": "Something went wrong",
+    "signed_up_sign_in_failed": "Your account is ready, but signing in failed. Sign in with your new username and password."
   }
 }

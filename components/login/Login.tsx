@@ -29,6 +29,7 @@ import { PreviousServersList } from "@/components/PreviousServersList";
 import { CustomHeaderSheet } from "@/components/settings/CustomHeaderSheet";
 import { Colors } from "@/constants/Colors";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
+import useRouter from "@/hooks/useAppRouter";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
 import {
   apiAtom,
@@ -96,6 +97,7 @@ export const Login: React.FC = () => {
     loginWithSavedCredential,
     loginWithPassword,
   } = useJellyfin();
+  const router = useRouter();
   const setPendingAccountSave = useSetAtom(pendingAccountSaveAtom);
 
   const {
@@ -544,6 +546,16 @@ export const Login: React.FC = () => {
                     </Text>
                   </TouchableOpacity>
                 )}
+                <TouchableOpacity
+                  testID='login-signup'
+                  onPress={() => router.push("/signup")}
+                  className='flex flex-row items-center justify-center py-3 mr-14'
+                  activeOpacity={0.7}
+                >
+                  <Text className='text-purple-600'>
+                    {t("frogfin_signup.create_account_link")}
+                  </Text>
+                </TouchableOpacity>
               </View>
             </View>
 

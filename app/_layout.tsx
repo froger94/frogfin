@@ -408,6 +408,15 @@ function Layout() {
                                               Platform.OS === "ios",
                                           }}
                                         />
+                                        <Stack.Screen
+                                          name='signup'
+                                          options={{
+                                            headerShown: true,
+                                            title: "",
+                                            headerTransparent:
+                                              Platform.OS === "ios",
+                                          }}
+                                        />
                                         <Stack.Screen name='+not-found' />
                                         <Stack.Screen
                                           name='(auth)/tv-syncplay-modal'

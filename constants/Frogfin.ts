@@ -12,3 +12,12 @@ export const FROGFIN_SEERR_PATH = "/seerr";
  */
 export const FROGFIN_DEFAULT_BROKER_URL =
   "https://jellyfin.frogshelf.fyi/frogfin";
+
+/** Storage key of the account request this device is waiting on. */
+export const FROGFIN_PENDING_SIGNUP_KEY = "frogfinPendingSignup";
+
+/** How often the sign-up screen asks the broker whether a request was decided. */
+export const FROGFIN_SIGNUP_POLL_MS = 15_000;
+
+/** Jellyfin passwords chosen at sign-up; the broker refuses shorter ones too. */
+export const FROGFIN_MIN_PASSWORD_LENGTH = 8;
