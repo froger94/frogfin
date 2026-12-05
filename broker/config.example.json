@@ -1,0 +1,11 @@
+{
+  "port": 8080,
+  "db_path": "/data/broker.db",
+  "jellyfin_url": "http://192.168.2.43:30013",
+  "jellyfin_api_key": "<Jellyfin dashboard > API keys>",
+  "seerr_url": "http://192.168.2.43:5055",
+  "seerr_api_key": "<Seerr settings > General > API key>",
+  "public_url": "https://jellyfin.frogshelf.fyi/frogfin",
+  "ntfy_url": "https://ntfy.sh/<new random topic>",
+  "signup_enabled": true
+}
