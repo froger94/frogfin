@@ -584,6 +584,9 @@ export const Login: React.FC = () => {
                 // The TV frog fills its image, unlike upstream's padded icon
                 style={{ width: 88, height: 88, marginBottom: 4 }}
                 source={require("@/assets/images/frogfin-logo.png")}
+                // Bundled, so nothing to keep on disk; and the disk cache goes by
+                // resource number, which an update can hand to a different image.
+                cachePolicy='memory'
               />
               <Text className='text-3xl font-bold'>Frogfin</Text>
               <Text className='text-neutral-500'>

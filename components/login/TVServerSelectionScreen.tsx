@@ -72,6 +72,9 @@ export const TVServerSelectionScreen: React.FC<
         <View style={{ alignItems: "center", marginBottom: scaleSize(16) }}>
           <Image
             source={require("@/assets/images/frogfin-logo.png")}
+            // Bundled, so nothing to keep on disk; and the disk cache goes by
+            // resource number, which an update can hand to a different image.
+            cachePolicy='memory'
             style={{ width: scaleSize(150), height: scaleSize(150) }}
             contentFit='contain'
           />
