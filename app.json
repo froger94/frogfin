@@ -181,7 +181,8 @@
           "podName": "MPVKit",
           "podspecUrl": "https://raw.githubusercontent.com/streamyfin/MPVKit/0.41.0-av5/MPVKit.podspec"
         }
-      ]
+      ],
+      "./plugins/withFrogfinReleaseSigning.ts"
     ],
     "experiments": {
       "typedRoutes": true
