@@ -1,7 +1,9 @@
 import "@/augmentations/mmkv";
 import {
   completeSignup,
+  decideSignup,
   fetchSignupStatus,
+  listWaitingSignups,
   loadPendingSignup,
   requestAccount,
   SignupError,
@@ -86,4 +88,33 @@ test("a pending request survives until it is forgotten", () => {
   expect(loadPendingSignup()).toEqual(signup);
   savePendingSignup(undefined);
   expect(loadPendingSignup()).toBeUndefined();
+});
+
+test("admin calls carry the Jellyfin token as a bearer token", async () => {
+  respond(200, { signups: [{ id: 3, username: "pal" }] });
+  expect(await listWaitingSignups(BROKER, "jf-admin")).toEqual([
+    { id: 3, username: "pal" },
+  ]);
+  expect(mockFetch.mock.calls[0][0]).toBe(`${BROKER}/api/signups`);
+  expect(mockFetch.mock.calls[0][1].headers.Authorization).toBe(
+    "Bearer jf-admin",
+  );
+
+  respond(200, { status: "approved" });
+  await decideSignup(BROKER, "jf-admin", 3, "approve");
+  const [url, init] = mockFetch.mock.calls[1];
+  expect(url).toBe(`${BROKER}/api/signups/3/approve`);
+  expect(init.method).toBe("POST");
+  expect(init.headers.Authorization).toBe("Bearer jf-admin");
+});
+
+test("requesters' calls send no token", async () => {
+  respond(200, { status: "pending" });
+  await fetchSignupStatus({
+    brokerUrl: BROKER,
+    id: 1,
+    token: "t",
+    username: "p",
+  });
+  expect(mockFetch.mock.calls[0][1].headers.Authorization).toBeUndefined();
 });

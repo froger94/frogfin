@@ -57,6 +57,16 @@ export const MoreMenu: React.FC = () => {
         <ListGroup>
           {user?.Policy?.IsAdministrator && (
             <ListItem
+              icon='person-add'
+              title={t("frogfin_requests.title")}
+              showArrow
+              onPress={() =>
+                router.push("/(auth)/(tabs)/(more)/account-requests")
+              }
+            />
+          )}
+          {user?.Policy?.IsAdministrator && (
+            <ListItem
               icon='play-circle'
               title={t("home.sessions.title")}
               showArrow

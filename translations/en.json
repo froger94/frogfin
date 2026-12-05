@@ -1638,5 +1638,12 @@
     "cancel_request": "Forget this request",
     "error_title": "Something went wrong",
     "signed_up_sign_in_failed": "Your account is ready, but signing in failed. Sign in with your new username and password."
+  },
+  "frogfin_requests": {
+    "title": "Account requests",
+    "empty": "No account requests waiting. Pull down to check again.",
+    "load_failed": "Couldn't load account requests: {{message}}",
+    "approve": "Approve",
+    "deny": "Deny"
   }
 }
