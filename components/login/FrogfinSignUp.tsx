@@ -281,7 +281,9 @@ export const FrogfinSignUp: React.FC = () => {
           contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}
           keyboardShouldPersistTaps='handled'
         >
-          <View className='flex flex-col gap-y-3 px-4 w-full'>{body()}</View>
+          <View className='flex flex-col px-4 w-full' style={{ gap: 12 }}>
+            {body()}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
