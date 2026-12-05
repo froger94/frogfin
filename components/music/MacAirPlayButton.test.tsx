@@ -30,7 +30,7 @@ test("shows the system AirPlay picker on the Mac", async () => {
   await render(<MacAirPlayButton />);
   expect(screen.getByTestId("route-picker").props).toMatchObject({
     tintColor: "#666666",
-    activeTintColor: "#9334E9",
+    activeTintColor: "#16a34a",
   });
 });
 

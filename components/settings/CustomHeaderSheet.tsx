@@ -127,7 +127,7 @@ export function CustomHeaderSheet({
                   {preset.description}
                 </Text>
               </View>
-              <Ionicons name='add-circle' size={22} color='#9333EA' />
+              <Ionicons name='add-circle' size={22} color='#16a34a' />
             </TouchableOpacity>
           ))}
         </>

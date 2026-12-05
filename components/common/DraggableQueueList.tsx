@@ -58,7 +58,7 @@ interface Props {
   onDragActiveChange?: (active: boolean) => void;
 }
 
-const ACCENT = "#9334E9";
+const ACCENT = "#16a34a";
 /**
  * A drag starts on the handle at once: the rest of a row stays free to
  * scroll and to be pressed, in a list that scrolls itself as in a sheet.

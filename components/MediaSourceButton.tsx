@@ -55,7 +55,7 @@ export const MediaSourceButton: React.FC<Props> = ({
   const [open, setOpen] = useState(false);
 
   const effectiveColors = colors || {
-    primary: "#7c3aed",
+    primary: "#16a34a",
     text: "#000000",
   };
 

@@ -1,15 +1,15 @@
 import type { SeerrStatusTone } from "@/utils/seerr/statusBadge";
 
 export const Colors = {
-  primary: "#9334E9",
-  primaryRGB: "rgb(147 51 234)",
-  primaryLightRGB: "rgb(192 132 252)",
+  primary: "#16a34a",
+  primaryRGB: "rgb(22 163 74)",
+  primaryLightRGB: "rgb(74 222 128)",
   text: "#ECEDEE",
   background: "#151718",
   tint: "#fff",
   icon: "#9BA1A6",
   tabIconDefault: "#9BA1A6",
-  tabIconSelected: "#9333ea",
+  tabIconSelected: "#16a34a",
   // The LIVE badge of a Live TV program, on the cards and in the TV guide.
   live: "#EF4444",
 };
@@ -101,7 +101,7 @@ export const SeerrStatusBadgeColors: Record<SeerrStatusTone, string> = {
   pending: "#eab308",
   processing: "#6366f1",
   partial: "#22c55e",
-  available: "#a855f7",
+  available: "#22c55e",
   blocklisted: "#ef4444",
   request: "#16a34a",
 };
@@ -113,7 +113,7 @@ export const SeerrMediaBadgeColors = {
     border: "rgba(96, 165, 250, 0.4)",
   },
   tv: {
-    background: "rgba(147, 51, 234, 0.9)",
+    background: "rgba(22, 163, 74, 0.9)",
     border: "rgba(192, 132, 252, 0.4)",
   },
 } as const;

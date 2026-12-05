@@ -127,8 +127,8 @@ export default function CreateWatchlistScreen() {
           <Switch
             value={isPublic}
             onValueChange={setIsPublic}
-            trackColor={{ false: "#374151", true: "#7c3aed" }}
-            thumbColor={isPublic ? "#a78bfa" : "#9ca3af"}
+            trackColor={{ false: "#374151", true: "#16a34a" }}
+            thumbColor={isPublic ? "#4ade80" : "#9ca3af"}
           />
         </View>
 

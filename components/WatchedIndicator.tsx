@@ -27,7 +27,7 @@ const mobileBadgeBase: ViewStyle = {
   right: 4,
   height: 20,
   borderRadius: 10,
-  backgroundColor: "#9333ea",
+  backgroundColor: "#16a34a",
   alignItems: "center",
   justifyContent: "center",
 };

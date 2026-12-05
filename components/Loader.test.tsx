@@ -15,12 +15,12 @@ test("draws a large white spinner on TV", async () => {
   expect(spinner.props.size).toBe("large");
 });
 
-test("keeps the small purple spinner on an Android phone", async () => {
+test("keeps the small green spinner on an Android phone", async () => {
   stubReactNative({ OS: "android", isTV: false });
 
   await render(<Loader testID='spinner' />);
 
   const spinner = screen.getByTestId("spinner");
-  expect(spinner.props.color).toBe("#9333ea");
+  expect(spinner.props.color).toBe("#16a34a");
   expect(spinner.props.size).toBe("small");
 });

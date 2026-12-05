@@ -42,7 +42,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/icon-android-plain.png",
         "monochromeImage": "./assets/images/icon-android-themed.png",
-        "backgroundColor": "#2E2E2E"
+        "backgroundColor": "#262B44"
       },
       "package": "com.froger.frogfin",
       "permissions": [
@@ -161,7 +161,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification.png",
-          "color": "#9333EA"
+          "color": "#16A34A"
         }
       ],
       "expo-web-browser",
