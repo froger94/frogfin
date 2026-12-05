@@ -143,7 +143,7 @@ export default function TabLayout() {
         sidebarAdaptable={false}
         backgroundColor='#121212'
         tintColor={Platform.isTV ? "#FFFFFF" : Colors.primary}
-        indicatorColor='#392c3b'
+        indicatorColor='#1f3a28'
       >
         <NativeTabs.Trigger
           name='(home)'
