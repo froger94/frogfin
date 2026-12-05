@@ -28,6 +28,10 @@ import { QuickConnectCodeModal } from "@/components/login/QuickConnectCodeModal"
 import { PreviousServersList } from "@/components/PreviousServersList";
 import { CustomHeaderSheet } from "@/components/settings/CustomHeaderSheet";
 import { Colors } from "@/constants/Colors";
+import {
+  FROGFIN_DEFAULT_SERVER_URL,
+  FROGFIN_SERVER_SCREEN_EXTRAS,
+} from "@/constants/Frogfin";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
 import useRouter from "@/hooks/useAppRouter";
 import { useGlobalModal } from "@/providers/GlobalModalProvider";
@@ -108,7 +112,9 @@ export const Login: React.FC = () => {
 
   const [loadingServerCheck, setLoadingServerCheck] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
-  const [serverURL, setServerURL] = useState<string>(_apiUrl || "");
+  const [serverURL, setServerURL] = useState<string>(
+    _apiUrl || FROGFIN_DEFAULT_SERVER_URL,
+  );
   const [serverName, setServerName] = useState<string>("");
   const [credentials, setCredentials] = useState<{
     username: string;
@@ -292,7 +298,7 @@ export const Login: React.FC = () => {
   };
 
   const handleConnect = useCallback(
-    async (url: string, headers?: CustomHeader[]) => {
+    async (url: string, headers?: CustomHeader[]): Promise<boolean> => {
       setLoadingServerCheck(true);
       try {
         const result = await checkJellyfinServer(
@@ -304,10 +310,11 @@ export const Login: React.FC = () => {
             t("login.connection_failed"),
             t("login.could_not_connect_to_server"),
           );
-          return;
+          return false;
         }
         setServerName(result.name);
         await setServer({ address: result.url });
+        return true;
       } catch (e) {
         if (e instanceof ServerTooOldError) {
           Alert.alert(
@@ -315,6 +322,7 @@ export const Login: React.FC = () => {
             t("login.too_old_server_description"),
           );
         }
+        return false;
       } finally {
         setLoadingServerCheck(false);
       }
@@ -601,52 +609,74 @@ export const Login: React.FC = () => {
                 {t("server.connect_button")}
               </Button>
 
-              {/* Servers behind an access gateway need their headers before
-                  the very first request, so they are configured here. */}
+              {/* Frogfin: asking for an account connects to the server first,
+                  so the sign-up screen knows which broker to ask. */}
               <TouchableOpacity
-                onPress={openHeaderSheet}
-                className='flex flex-row items-center justify-between py-3'
+                testID='server-signup'
+                disabled={loadingServerCheck}
+                onPress={async () => {
+                  if (await handleConnect(serverURL, connectHeaders)) {
+                    router.push("/signup");
+                  }
+                }}
+                className='flex flex-row items-center justify-center py-3'
                 activeOpacity={0.7}
               >
                 <Text className='text-purple-600'>
-                  {t("custom_headers.advanced_title")}
+                  {t("frogfin_signup.request_account_button")}
                 </Text>
-                <View className='flex flex-row items-center'>
-                  <Text className='text-xs text-neutral-400 mr-1'>
-                    {usableHeaders.length > 0
-                      ? t("custom_headers.header_count", {
-                          count: usableHeaders.length,
-                        })
-                      : t("custom_headers.source_none")}
-                  </Text>
-                  <Ionicons
-                    name='chevron-forward'
-                    size={18}
-                    color={Colors.primary}
-                  />
-                </View>
               </TouchableOpacity>
 
-              {/* The headers above belong to the URL that was typed with them.
+              {FROGFIN_SERVER_SCREEN_EXTRAS && (
+                <>
+                  {/* Servers behind an access gateway need their headers before
+                  the very first request, so they are configured here. */}
+                  <TouchableOpacity
+                    onPress={openHeaderSheet}
+                    className='flex flex-row items-center justify-between py-3'
+                    activeOpacity={0.7}
+                  >
+                    <Text className='text-purple-600'>
+                      {t("custom_headers.advanced_title")}
+                    </Text>
+                    <View className='flex flex-row items-center'>
+                      <Text className='text-xs text-neutral-400 mr-1'>
+                        {usableHeaders.length > 0
+                          ? t("custom_headers.header_count", {
+                              count: usableHeaders.length,
+                            })
+                          : t("custom_headers.source_none")}
+                      </Text>
+                      <Ionicons
+                        name='chevron-forward'
+                        size={18}
+                        color={Colors.primary}
+                      />
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* The headers above belong to the URL that was typed with them.
                   A server picked from a list connects with its own saved ones —
                   passing these would overwrite them. */}
-              <JellyfinServerDiscovery
-                onServerSelect={async (server) => {
-                  setServerURL(server.address);
-                  if (server.serverName) {
-                    setServerName(server.serverName);
-                  }
-                  await handleConnect(server.address);
-                }}
-              />
-              <PreviousServersList
-                onServerSelect={async (s) => {
-                  await handleConnect(s.address);
-                }}
-                onQuickLogin={handleQuickLoginWithSavedCredential}
-                onPasswordLogin={handlePasswordLogin}
-                onAddAccount={handleAddAccount}
-              />
+                  <JellyfinServerDiscovery
+                    onServerSelect={async (server) => {
+                      setServerURL(server.address);
+                      if (server.serverName) {
+                        setServerName(server.serverName);
+                      }
+                      await handleConnect(server.address);
+                    }}
+                  />
+                  <PreviousServersList
+                    onServerSelect={async (s) => {
+                      await handleConnect(s.address);
+                    }}
+                    onQuickLogin={handleQuickLoginWithSavedCredential}
+                    onPasswordLogin={handlePasswordLogin}
+                    onAddAccount={handleAddAccount}
+                  />
+                </>
+              )}
             </View>
           </View>
         )}

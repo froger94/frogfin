@@ -21,3 +21,13 @@ export const FROGFIN_SIGNUP_POLL_MS = 15_000;
 
 /** Jellyfin passwords chosen at sign-up; the broker refuses shorter ones too. */
 export const FROGFIN_MIN_PASSWORD_LENGTH = 8;
+
+/** The server a new install starts with in the address box. */
+export const FROGFIN_DEFAULT_SERVER_URL = "https://jellyfin.frogshelf.fyi";
+
+/**
+ * Whether the server screen shows upstream's extras: custom headers, local
+ * server discovery and the previous servers list. Off in Frogfin, whose users
+ * all reach the one server; kept in the code so upstream merges stay small.
+ */
+export const FROGFIN_SERVER_SCREEN_EXTRAS = false;

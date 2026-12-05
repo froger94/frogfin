@@ -6,12 +6,17 @@ import { Alert } from "react-native";
 import { type ToastAction, toast } from "sonner-native";
 import { QUICK_CONNECT_BROWSER_REOPEN_DELAY_MS } from "@/constants/QuickConnect";
 import type { QuickConnectStatus } from "@/hooks/useQuickConnect";
-import { pendingAccountSaveAtom, userAtom } from "@/providers/JellyfinProvider";
+import {
+  apiAtom,
+  pendingAccountSaveAtom,
+  userAtom,
+} from "@/providers/JellyfinProvider";
 import {
   appStateRemovalCount,
   emitAppState,
   stubReactNative,
 } from "@/test-utils/reactNative";
+import { checkJellyfinServer } from "@/utils/jellyfin/checkServer";
 import { Login } from "./Login";
 
 const mockStopPolling = jest.fn();
@@ -120,6 +125,70 @@ jest.mock("expo-web-browser", () => ({
   openBrowserAsync: (url: string) => mockOpenBrowser(url),
   dismissBrowser: () => mockDismissBrowser(),
 }));
+
+const mockPush = jest.fn();
+jest.mock("@/hooks/useAppRouter", () => ({
+  __esModule: true,
+  default: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
+}));
+
+// Frogfin fork: the server screen is the address, Connect and a way to ask
+// for an account, nothing else.
+describe("Frogfin server screen", () => {
+  const store = getDefaultStore();
+  const signedInApi = store.get(apiAtom as never);
+
+  beforeEach(() => {
+    store.set(apiAtom as never, null as never);
+    mockPush.mockClear();
+    mockJellyfin.setServer.mockClear();
+  });
+  afterAll(() => {
+    store.set(apiAtom as never, signedInApi as never);
+  });
+
+  test("starts with the Frogfin server and hides upstream's extras", async () => {
+    await render(<Login />);
+    expect(screen.getByTestId("login-server-url").props.value).toBe(
+      "https://jellyfin.frogshelf.fyi",
+    );
+    expect(screen.queryByText("custom_headers.advanced_title")).toBeNull();
+    expect(
+      screen.getByText("frogfin_signup.request_account_button"),
+    ).toBeTruthy();
+  });
+
+  test("asking for an account connects first, then opens sign-up", async () => {
+    (checkJellyfinServer as jest.Mock).mockResolvedValueOnce({
+      name: "Froger Jellyfin",
+      url: "https://jellyfin.frogshelf.fyi",
+    });
+    await render(<Login />);
+    await act(async () => {
+      await fireEvent.press(
+        screen.getByText("frogfin_signup.request_account_button"),
+      );
+    });
+    expect(mockJellyfin.setServer).toHaveBeenCalledWith({
+      address: "https://jellyfin.frogshelf.fyi",
+    });
+    expect(mockPush).toHaveBeenCalledWith("/signup");
+  });
+
+  test("stays put when the server cannot be reached", async () => {
+    (checkJellyfinServer as jest.Mock).mockResolvedValueOnce(undefined);
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    await render(<Login />);
+    await act(async () => {
+      await fireEvent.press(
+        screen.getByText("frogfin_signup.request_account_button"),
+      );
+    });
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalled();
+    alert.mockRestore();
+  });
+});
 
 describe("Login Quick Connect", () => {
   beforeEach(() => {
