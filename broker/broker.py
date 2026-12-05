@@ -577,6 +577,10 @@ class Handler(BaseHTTPRequestHandler):
             pass
         else:
             user = self.require_user()
+            lookup = re.match(r'^/api/v1/user/jellyfin/([0-9a-fA-F-]+)$', path)
+            if lookup and normalize_guid(lookup.group(1)) != normalize_guid(user['id']):
+                # Only your own account: the app looks itself up, and nobody needs to look up anyone else
+                raise ApiError(403, 'Only your own account')
             seerr_id = seerr_user_id(user)
             # Never without X-API-User: an API-key call that names nobody acts as Seerr's admin
             headers.update({'X-Api-Key': CONFIG['seerr_api_key'], 'X-Api-User': str(seerr_id)})

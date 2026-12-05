@@ -79,7 +79,7 @@ def make_upstream(fake):
             if self.headers.get('X-Api-Key') != SEERR_KEY and not path.startswith('/imageproxy'):
                 return self.reply(403, {})
             if path.startswith('/api/v1/user/jellyfin/'):
-                jid = path.rsplit('/', 1)[1]
+                jid = path.rsplit('/', 1)[1].replace('-', '').lower()
                 if jid in fake.seerr_users:
                     return self.reply(200, {'id': fake.seerr_users[jid]})
                 return self.reply(404, {})
@@ -179,6 +179,10 @@ class BrokerTest(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(self.fake.imported, ['aaaa1111'])
         self.assertEqual(data['seerrUserId'], 41)
+
+    def test_jellyfin_lookup_is_own_account_only(self):
+        self.assertEqual(self.call('GET', '/seerr/api/v1/user/jellyfin/aaaa-1111', token=GOOD)[0], 200)
+        self.assertEqual(self.call('GET', '/seerr/api/v1/user/jellyfin/bbbb2222', token=GOOD)[0], 403)
 
     def test_cookies_are_not_forwarded(self):
         self.call('GET', '/seerr/api/v1/status', token=GOOD, headers={'Cookie': 'connect.sid=stolen'})
