@@ -5,7 +5,6 @@ import {
   Alert,
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   TouchableOpacity,
   View,
@@ -274,7 +273,9 @@ export const FrogfinSignUp: React.FC = () => {
   return (
     <SafeAreaView style={{ flex: 1, paddingBottom: 16 }}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        // Padding on Android too: edge to edge, the window does not resize for
+        // the keyboard, and the note field and send button sat under it.
+        behavior='padding'
         style={{ flex: 1 }}
       >
         <ScrollView
