@@ -1,6 +1,6 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { useMemo, useRef } from "react";
-import { View } from "react-native";
+import { type ReactNode, useMemo, useRef } from "react";
+import { TouchableOpacity, View, type ViewStyle } from "react-native";
 import {
   LIVE_TV_GUIDE_HOUR_MS,
   LIVE_TV_GUIDE_HOUR_WIDTH,
@@ -19,6 +19,7 @@ export const LiveTVGuideRow = ({
   startTime,
   scrollX = 0,
   isVisible = true,
+  onPlayLive,
 }: {
   channel: BaseItemDto;
   programs?: BaseItemDto[] | null;
@@ -26,6 +27,8 @@ export const LiveTVGuideRow = ({
   startTime: number;
   scrollX?: number;
   isVisible?: boolean;
+  /** Starts a program that is on now; without it every program opens its page. */
+  onPlayLive?: (program: BaseItemDto) => void;
 }) => {
   const _positionRefs = useRef<{ [key: string]: number }>({});
 
@@ -76,13 +79,27 @@ export const LiveTVGuideRow = ({
   return (
     <View key={channel.ChannelNumber} className='flex flex-row h-16'>
       {programsWithPositions?.map((p) => (
-        <TouchableItemRouter item={p} key={p.Id}>
+        // The touchable itself takes the program's box: wrapped around an
+        // absolute child it measured 0x0, so the slightest finger movement
+        // counted as leaving it and cancelled every real tap.
+        // A program on now plays its channel at once, like a TV guide; the
+        // item page in between only had a Play button to offer. Later ones
+        // still open their page.
+        <ProgramTouchable
+          key={p.Id}
+          program={p}
+          onPlay={isCurrentlyLive(p) ? onPlayLive : undefined}
+          style={{
+            width: p.width,
+            height: "100%",
+            position: "absolute",
+            left: p.position,
+          }}
+        >
           <View
             style={{
-              width: p.width,
+              width: "100%",
               height: "100%",
-              position: "absolute",
-              left: p.position,
               backgroundColor: isCurrentlyLive(p)
                 ? "rgba(255, 255, 255, 0.1)"
                 : "transparent",
@@ -107,8 +124,33 @@ export const LiveTVGuideRow = ({
               );
             })()}
           </View>
-        </TouchableItemRouter>
+        </ProgramTouchable>
       ))}
     </View>
   );
 };
+
+const ProgramTouchable = ({
+  program,
+  onPlay,
+  style,
+  children,
+}: {
+  program: BaseItemDto;
+  onPlay?: (program: BaseItemDto) => void;
+  style: ViewStyle;
+  children: ReactNode;
+}) =>
+  onPlay ? (
+    <TouchableOpacity
+      testID='program-play'
+      style={style}
+      onPress={() => onPlay(program)}
+    >
+      {children}
+    </TouchableOpacity>
+  ) : (
+    <TouchableItemRouter item={program} style={style}>
+      {children}
+    </TouchableItemRouter>
+  );

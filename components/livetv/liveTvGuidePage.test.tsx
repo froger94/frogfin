@@ -7,12 +7,22 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react-native";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react-native";
 import { createStore, Provider as JotaiProvider } from "jotai";
 import LiveTvGuidePage from "@/app/(auth)/(tabs)/(home,libraries,search,more,tv-favorites,tv-watchlists)/livetv/guide";
 import { apiAtom } from "@/providers/JellyfinProvider";
 import { makeApi } from "@/test-utils/jellyfinApi";
 
+const mockPlayMedia = jest.fn();
+jest.mock("@/hooks/usePlayMedia", () => ({
+  usePlayMedia: () => mockPlayMedia,
+}));
 jest.mock("@/providers/JellyfinProvider", () =>
   jest
     .requireActual("@/test-utils/jellyfinProvider")
@@ -77,6 +87,24 @@ const renderGuide = async (seed?: (client: QueryClient) => void) => {
 };
 
 describe("LiveTvGuidePage", () => {
+  // The channel's icon did nothing: a tap there starts the channel.
+  test("plays a channel from its icon", async () => {
+    mockPlayMedia.mockClear();
+    const api = guideApi();
+    const { store } = await renderGuide();
+    await act(async () => store.set(apiAtom, api));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("channel-play")).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByTestId("channel-play"));
+
+    expect(mockPlayMedia).toHaveBeenCalledWith(
+      { itemId: "channel-1", offline: false },
+      { item: expect.objectContaining({ Id: "channel-1" }) },
+    );
+  });
+
   // Sentry REACT-NATIVE-FG: the guide mounted before the api was restored and
   // handed the null api to the SDK, which threw "Cannot read property
   // 'configuration' of null".

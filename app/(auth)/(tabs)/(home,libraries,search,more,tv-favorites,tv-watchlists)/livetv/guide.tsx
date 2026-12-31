@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
 import { getLiveTvApi } from "@jellyfin/sdk/lib/utils/api";
 import { useQuery } from "@tanstack/react-query";
 import { useAtom } from "jotai";
@@ -16,6 +17,7 @@ import { Text } from "@/components/common/Text";
 import { HourHeader } from "@/components/livetv/HourHeader";
 import { LiveTVGuideRow } from "@/components/livetv/LiveTVGuideRow";
 import { LIVE_TV_GUIDE_CHANNEL_COLUMN_WIDTH } from "@/constants/LiveTVGuide";
+import { usePlayMedia } from "@/hooks/usePlayMedia";
 import { apiAtom, userAtom } from "@/providers/JellyfinProvider";
 
 const HOUR_HEIGHT = 30;
@@ -37,6 +39,15 @@ export default function LiveTvGuidePage() {
     return start.getTime();
   }, [date]);
   const [currentPage, setCurrentPage] = useState(1);
+  const playMedia = usePlayMedia();
+  // A channel, or a program on now, starts at once: the guide is the remote.
+  const playLive = useCallback(
+    (item: BaseItemDto) => {
+      if (!item.Id) return;
+      void playMedia({ itemId: item.Id, offline: false }, { item });
+    },
+    [playMedia],
+  );
 
   const { data: channels } = useQuery({
     queryKey: ["livetv", "channels", currentPage],
@@ -138,7 +149,12 @@ export default function LiveTvGuidePage() {
             className='bg-neutral-800'
           />
           {channels?.Items?.map((c, i) => (
-            <View className='h-16 w-16 mr-4 rounded-lg overflow-hidden' key={i}>
+            <TouchableOpacity
+              testID='channel-play'
+              onPress={() => playLive(c)}
+              className='h-16 w-16 mr-4 rounded-lg overflow-hidden'
+              key={i}
+            >
               <ItemImage
                 style={{
                   width: "100%",
@@ -149,7 +165,7 @@ export default function LiveTvGuidePage() {
                 width={64}
                 height={64}
               />
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
         <ScrollView
@@ -171,6 +187,7 @@ export default function LiveTvGuidePage() {
                 startTime={guideStart}
                 key={c.Id}
                 scrollX={scrollX}
+                onPlayLive={playLive}
               />
             ))}
           </View>

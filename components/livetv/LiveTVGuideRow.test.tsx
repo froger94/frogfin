@@ -1,5 +1,5 @@
 import type { BaseItemDto } from "@jellyfin/sdk/lib/generated-client";
-import { render } from "@testing-library/react-native";
+import { fireEvent, render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import type { TestInstance } from "test-renderer";
 import {
@@ -8,11 +8,24 @@ import {
 } from "@/constants/LiveTVGuide";
 import { LiveTVGuideRow } from "./LiveTVGuideRow";
 
-jest.mock("../common/TouchableItemRouter", () => ({
-  TouchableItemRouter: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
+// Stands in for the touchable with a View that keeps its style, so the tests
+// see the box the touchable itself measures.
+jest.mock("../common/TouchableItemRouter", () => {
+  const { View: MockView } = jest.requireActual("react-native");
+  return {
+    TouchableItemRouter: ({
+      children,
+      style,
+    }: {
+      children: React.ReactNode;
+      style?: unknown;
+    }) => (
+      <MockView testID='program-touchable' style={style}>
+        {children}
+      </MockView>
+    ),
+  };
+});
 
 const channel = { Id: "channel-1" } as BaseItemDto;
 // The hour the guide's header starts at.
@@ -66,6 +79,75 @@ describe("LiveTVGuideRow", () => {
       { left: HOUR, width: HOUR / 2 },
       { left: 2 * HOUR, width: HOUR },
     ]);
+  });
+
+  // The touchable wrapped an absolutely placed child and measured 0x0 itself:
+  // a still (adb) tap opened the program, but a finger's slightest movement
+  // counted as leaving the touchable and cancelled every real tap.
+  test("gives the touchable itself the program's box", async () => {
+    const { getAllByTestId } = await renderRow([
+      program("Now", "20:00", "21:00"),
+      program("Next", "21:00", "21:30"),
+    ]);
+
+    expect(
+      getAllByTestId("program-touchable").map((node) => {
+        const { position, left, width } = styleOf(node);
+        return { position, left, width };
+      }),
+    ).toEqual([
+      { position: "absolute", left: 0, width: HOUR },
+      { position: "absolute", left: HOUR, width: HOUR / 2 },
+    ]);
+  });
+
+  describe("a program on now", () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: GUIDE_START + 10 * 60 * 1000 });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    // The guide opened the program's page, whose only use was a Play button:
+    // a TV guide starts the channel on the tap.
+    test("plays at once, with the touchable on its box", async () => {
+      const onPlayLive = jest.fn();
+      const { getByTestId, getAllByTestId } = await render(
+        <LiveTVGuideRow
+          channel={channel}
+          programs={[
+            program("Now", "20:00", "20:30"),
+            program("Later", "20:30", "21:00"),
+          ]}
+          startTime={GUIDE_START}
+          onPlayLive={onPlayLive}
+        />,
+      );
+
+      const live = getByTestId("program-play");
+      expect(styleOf(live)).toMatchObject({
+        position: "absolute",
+        left: 0,
+        width: HOUR / 2,
+      });
+      // The later program still opens its page.
+      expect(getAllByTestId("program-touchable")).toHaveLength(1);
+
+      fireEvent.press(live);
+      expect(onPlayLive).toHaveBeenCalledWith(
+        expect.objectContaining({ Id: "Now" }),
+      );
+    });
+
+    test("opens its page when the guide gives no player", async () => {
+      const { queryByTestId, getAllByTestId } = await renderRow([
+        program("Now", "20:00", "20:30"),
+      ]);
+
+      expect(queryByTestId("program-play")).toBeNull();
+      expect(getAllByTestId("program-touchable")).toHaveLength(1);
+    });
   });
 
   test("draws nothing for a program over before the first hour", async () => {
